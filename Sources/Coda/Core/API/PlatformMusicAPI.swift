@@ -879,6 +879,28 @@ final class PlatformMusicAPI {
             try MusicProviderContext.shared.check(ticket)
             return options
         }
+        if item.source == .bodian {
+            guard let reference = item.bodian else { return [] }
+            // Bodian serves three tiers (128k / 320k / 2000k FLAC) and falls
+            // back silently, so probe the top tier once and list only what
+            // it actually serves — without this the quality sheet showed
+            // no tiers at all for Bodian tracks, only 总是最高.
+            let resource = try await BodianMusicAPI.shared.playback(reference, quality: .lossless)
+            try MusicProviderContext.shared.check(ticket)
+            let standard = AudioQualityOption(quality: .standard, title: AudioQualityOption.unifiedTitle(
+                quality: .standard, bitrate: 128_000))
+            if resource.quality == .standard {
+                return [.init(quality: .standard, title: AudioQualityOption.unifiedTitle(
+                    quality: .standard, bitrate: Double(resource.bitrate)))]
+            }
+            var options = [standard, .init(quality: .exhigh, title: AudioQualityOption.unifiedTitle(
+                quality: .exhigh, bitrate: resource.quality == .exhigh ? Double(resource.bitrate) : 320_000))]
+            if resource.quality == .lossless {
+                options.append(.init(quality: .lossless, title: AudioQualityOption.unifiedTitle(
+                    quality: .lossless, bitrate: Double(resource.bitrate))))
+            }
+            return options
+        }
         guard let mid = item.qqMid else { return [] }
         let bitrates = (try? await QQMusicAPI.shared.averageBitrates(songmid: mid)) ?? [:]
         try MusicProviderContext.shared.check(ticket)
