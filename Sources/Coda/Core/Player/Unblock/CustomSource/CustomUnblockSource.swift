@@ -150,8 +150,16 @@ struct CustomUnblockSource: UnblockSource {
 
     func qualityOptions(_ query: UnblockQuery) async throws -> [AudioQualityOption] {
         var options: [AudioQualityOption] = []
+        // Probing tier by tier can take minutes when a script server stalls;
+        // stop at the deadline and return the tiers found so far instead of
+        // leaving the quality sheet spinning.
+        let deadline = Date().addingTimeInterval(11)
         for tier: AudioQuality in [.standard, .exhigh, .lossless, .hires] {
-            guard let stream = try? await resolve(query, quality: tier), let served = stream.quality,
+            let remaining = deadline.timeIntervalSinceNow
+            guard remaining > 1 else { break }
+            guard let stream = try? await UnblockResolver.withTimeout(min(6, remaining)) {
+                      try await resolve(query, quality: tier)
+                  }, let served = stream.quality,
                   !options.contains(where: { $0.quality == served }) else { continue }
             options.append(.init(quality: served, title: stream.title ?? AudioQualityOption.unifiedTitle(quality: served)))
         }
