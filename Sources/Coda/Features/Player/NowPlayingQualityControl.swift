@@ -462,7 +462,11 @@ struct NowPlayingQualityControl: View {
         loading = true
         failed = false
         do {
-            let result = try await NeteaseAPI.songAudioQualityOptions(id: id)
+            // Cap the probe so the sheet stops spinning and offers a retry
+            // instead of waiting on a platform request that never returns.
+            let result = try await UnblockResolver.withTimeout(10) {
+                try await NeteaseAPI.songAudioQualityOptions(id: id)
+            }
             guard !Task.isCancelled, player.currentTrack?.id == id, account.offlineScope == scope else { return }
             qualities = result
             loading = false
