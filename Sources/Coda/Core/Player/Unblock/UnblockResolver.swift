@@ -92,7 +92,10 @@ enum UnblockResolver {
     /// The tiers the source serving a gray track offers, for the quality menu.
     static func qualityOptions(for track: Track, source id: AudioSourceID) async -> [AudioQualityOption] {
         guard let source = (parallelSources + [lastSource]).first(where: { $0.id == id }) else { return [] }
-        let options = (try? await source.qualityOptions(UnblockQuery(track: track))) ?? []
+        // The quality sheet must not spin forever on a source that never
+        // answers: cap the probe and keep whatever tier is already playing.
+        let query = UnblockQuery(track: track)
+        let options = (try? await withTimeout(12) { try await source.qualityOptions(query) }) ?? []
         return AudioQualityOption.unified(options)
     }
 
