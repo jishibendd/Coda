@@ -209,6 +209,12 @@ enum PlaybackSourceResolver {
             track, quality: settings.preferredOfficialQuality,
             excluding: excluded, purpose: purpose,
             includeImported: includeImported, includePlatforms: includePlatforms,
+            // Master-first （自动 + 母带/最高）: the track's own platform is
+            // the only path that can serve the master tier, so it races
+            // too instead of being excluded; imported sources stay as
+            // fallback and the race takes the highest tier in the window.
+            includeOrigin: includeImported && settings.sourcePreference == .auto
+                && (settings.preferredOfficialQuality == .jymaster || settings.wantsHighestAvailable),
             thirdPartyQuality: settings.preferredThirdPartyQuality,
             preferenceWindow: 4)
     }

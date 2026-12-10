@@ -755,7 +755,7 @@ final class PlayerService: ObservableObject {
                 // A gray track switches tiers on the source that is serving it.
                 let resolution = await UnblockResolver.resolve(
                     track, quality: settings.preferredPlaybackQuality,
-                    excluding: Set(AudioSourceID.allCases).subtracting([sourceID]))
+                    excluding: Set(AudioSourceID.allCases).subtracting([sourceID]), includeOrigin: true)
                 guard !Task.isCancelled, generation == resolveGeneration,
                       currentTrack?.id == track.id, scope == offlineAccountScope else { return }
                 guard let resolved = resolution.source else {
