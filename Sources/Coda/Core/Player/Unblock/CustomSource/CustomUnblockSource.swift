@@ -157,9 +157,10 @@ struct CustomUnblockSource: UnblockSource {
         for tier: AudioQuality in [.standard, .exhigh, .lossless, .hires] {
             let remaining = deadline.timeIntervalSinceNow
             guard remaining > 1 else { break }
-            guard let stream = try? await UnblockResolver.withTimeout(min(6, remaining)) {
-                      try await resolve(query, quality: tier)
-                  }, let served = stream.quality,
+            let stream = try? await UnblockResolver.withTimeout(min(6, remaining)) {
+                try await resolve(query, quality: tier)
+            }
+            guard let stream, let served = stream.quality,
                   !options.contains(where: { $0.quality == served }) else { continue }
             options.append(.init(quality: served, title: stream.title ?? AudioQualityOption.unifiedTitle(quality: served)))
         }
