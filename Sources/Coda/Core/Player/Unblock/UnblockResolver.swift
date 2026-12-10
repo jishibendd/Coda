@@ -48,13 +48,14 @@ enum UnblockResolver {
         importedOnly: Bool = false,
         includeImported: Bool = true,
         includePlatforms: Bool = true,
+        includeOrigin: Bool = false,
         thirdPartyQuality: AudioQuality? = nil,
         preferenceWindow: TimeInterval = UnblockResolver.preferenceWindow
     ) async -> Resolution {
         let query = UnblockQuery(track: track)
         let origin = AudioSourceID(platform: query.origin)
         var usable: [any UnblockSource] = []
-        for source in parallelSources where source.id != origin && !excluded.contains(source.id)
+        for source in parallelSources where (includeOrigin || source.id != origin) && !excluded.contains(source.id)
             && (!importedOnly || source.id.isImported)
             && (source.id.isImported ? includeImported : includePlatforms) {
             if await source.isAvailable() { usable.append(source) }
@@ -192,6 +193,20 @@ enum UnblockResolver {
                             break
                         }
                         if let (bestIndex, bestStream) = bestFound() {
+                            // Master-first: while a source that could still
+                            // serve the master tier is in flight, a lower
+                            // tier must not win early; the preference
+                            // window caps the extra wait.
+                            let wantsMaster = tier(quality) >= 8
+                            // Only NetEase can serve master in this race
+                            // (QQ/KuGou top out at Hi-Res), so only its
+                            // pending answer is worth waiting for.
+                            let masterPending = outcomes.enumerated().contains {
+                                $0.element == nil && sources[$0.offset].id == .netease
+                            }
+                            if masterPending, !takesAny, wantsMaster, tier(bestStream.quality) < 8 {
+                                break
+                            }
                             return (ResolvedAudioSource(id: sources[bestIndex].id, stream: bestStream), failures())
                         }
                     }
