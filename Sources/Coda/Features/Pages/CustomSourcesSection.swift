@@ -341,7 +341,11 @@ struct SourceQualitySettingsSection: View {
                                 selected ? Color.clear : Color.primary.opacity(0.18), lineWidth: 1)
                         }
                 }
-                .buttonStyle(.plain)
+                // Borderless, not plain: several buttons in one Form row
+                // are only individually tappable with this style; plain
+                // made the whole row one button and taps went nowhere.
+                .buttonStyle(.borderless)
+                .contentShape(Rectangle())
                 .accessibilityAddTraits(selected ? [.isSelected] : [])
             }
         }
@@ -379,7 +383,6 @@ struct SourceQualitySettingsSection: View {
         case .wifi, nil: settings.wifiThirdPartyQuality = quality
         case .cellular: settings.cellularThirdPartyQuality = quality
         }
-        if settings.alwaysHighestAudioQuality { settings.alwaysHighestAudioQuality = false }
     }
 }
 
