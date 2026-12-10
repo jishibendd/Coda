@@ -29,6 +29,23 @@ struct PlaybackSourcePicker: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    // 顶部 自动/官方/自定义 分段， like the official page;
+                    // bound to the same preference as 音源与音质 settings
+                    // (there spelled 自动/官方/第三方).
+                    VStack(alignment: .leading, spacing: 10) {
+                        Picker("播放来源", selection: $settings.sourcePreference) {
+                            ForEach(PlaybackSourcePreference.allCases) { preference in
+                                Text(sourcePreferenceLabel(preference)).tag(preference)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        Text(sourcePreferenceDetail)
+                            .font(Theme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .sourceGlassCard()
+
                     // 当前歌曲与正在播放的音源， like the official page.
                     VStack(alignment: .leading, spacing: 6) {
                         Text(track.name).font(.title3.weight(.bold)).lineLimit(2)
@@ -130,6 +147,26 @@ struct PlaybackSourcePicker: View {
         .onDisappear { search.cancel() }
         .onChange(of: player.currentTrack?.id) { id in
             if id != track.id { dismiss() }
+        }
+    }
+
+    /// The official page spells the third segment 自定义， not 第三方.
+    private func sourcePreferenceLabel(_ preference: PlaybackSourcePreference) -> String {
+        switch preference {
+        case .auto: return String(localized: "自动")
+        case .official: return String(localized: "官方")
+        case .thirdParty: return String(localized: "自定义")
+        }
+    }
+
+    private var sourcePreferenceDetail: String {
+        switch settings.sourcePreference {
+        case .auto:
+            return String(localized: "同时查询所有已启用平台的官方接口与自定义音源，最先返回且满足期望音质的用于播放；已下载和已缓存的歌曲优先从本地播放。")
+        case .official:
+            return String(localized: "只查询各平台的官方接口，最先返回且满足期望音质的用于播放；已下载和已缓存的歌曲优先从本地播放。")
+        case .thirdParty:
+            return String(localized: "只查询已启用的自定义音源，最先返回且满足期望音质的用于播放；已下载和已缓存的歌曲优先从本地播放。")
         }
     }
 
