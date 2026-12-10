@@ -4,7 +4,7 @@ import SwiftUI
 import AVFoundation
 #endif
 
-enum AudioQuality: String, CaseIterable, Identifiable {
+enum AudioQuality: String, CaseIterable, Identifiable, Sendable {
     case standard
     case higher
     case exhigh
@@ -571,6 +571,11 @@ final class SettingsManager: ObservableObject {
         alwaysHighestAudioQuality = alwaysHighest
         guard let quality else { return }
         audioQuality = quality
+        if !qualityByNetwork {
+            // One preference, one tier: choosing Master for official must
+            // not leave imported sources asking for 320k.
+            wifiThirdPartyQuality = ThirdPartyQuality(alwaysHighest ? .jymaster : quality)
+        }
         if qualityByNetwork {
             if isCellularNetwork {
                 cellularOfficialQuality = quality
@@ -790,6 +795,16 @@ final class SettingsManager: ObservableObject {
             .flatMap(ThirdPartyQuality.init) ?? ThirdPartyQuality(storedQuality)
         cellularThirdPartyQuality = defaults.string(forKey: Keys.cellularThirdPartyQuality)
             .flatMap(ThirdPartyQuality.init) ?? ThirdPartyQuality(storedQuality)
+        if !qualityByNetwork {
+            // Repair a stale third-party tier below the official one
+            // (e.g. official Master beside third-party 320k).
+            let derived = ThirdPartyQuality(alwaysHighestAudioQuality ? .jymaster : storedQuality)
+            let order = ThirdPartyQuality.allCases
+            if (order.firstIndex(of: wifiThirdPartyQuality) ?? 0) < (order.firstIndex(of: derived) ?? 0) {
+                wifiThirdPartyQuality = derived
+                defaults.set(derived.rawValue, forKey: Keys.wifiThirdPartyQuality)
+            }
+        }
         wifiHighestQuality = defaults.bool(forKey: Keys.wifiHighestQuality)
         cellularHighestQuality = defaults.bool(forKey: Keys.cellularHighestQuality)
         preferAtmos = defaults.bool(forKey: Keys.preferAtmos)
