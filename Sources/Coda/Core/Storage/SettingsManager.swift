@@ -780,27 +780,30 @@ final class SettingsManager: ObservableObject {
         let defaults = UserDefaults.standard
         let storedQuality = defaults.string(forKey: Keys.quality).flatMap(AudioQuality.init) ?? .exhigh
         audioQuality = storedQuality
-        alwaysHighestAudioQuality = defaults.bool(forKey: Keys.highestQuality)
+        let alwaysHighest = defaults.bool(forKey: Keys.highestQuality)
+        alwaysHighestAudioQuality = alwaysHighest
         sourcePreference = defaults.string(forKey: Keys.sourcePreference)
             .flatMap(PlaybackSourcePreference.init) ?? .auto
         crossPlatformFallback = defaults.object(forKey: Keys.crossPlatformFallback) as? Bool ?? true
-        qualityByNetwork = defaults.bool(forKey: Keys.qualityByNetwork)
+        let usePerNetworkQuality = defaults.bool(forKey: Keys.qualityByNetwork)
+        qualityByNetwork = usePerNetworkQuality
         // Seeded from the single preference, so turning per-network on
         // changes nothing until a capsule is tapped.
         wifiOfficialQuality = defaults.string(forKey: Keys.wifiOfficialQuality)
             .flatMap(AudioQuality.init) ?? storedQuality
         cellularOfficialQuality = defaults.string(forKey: Keys.cellularOfficialQuality)
             .flatMap(AudioQuality.init) ?? storedQuality
-        wifiThirdPartyQuality = defaults.string(forKey: Keys.wifiThirdPartyQuality)
+        let storedWifiThirdPartyQuality = defaults.string(forKey: Keys.wifiThirdPartyQuality)
             .flatMap(ThirdPartyQuality.init) ?? ThirdPartyQuality(storedQuality)
+        wifiThirdPartyQuality = storedWifiThirdPartyQuality
         cellularThirdPartyQuality = defaults.string(forKey: Keys.cellularThirdPartyQuality)
             .flatMap(ThirdPartyQuality.init) ?? ThirdPartyQuality(storedQuality)
-        if !qualityByNetwork {
+        if !usePerNetworkQuality {
             // Repair a stale third-party tier below the official one
             // (e.g. official Master beside third-party 320k).
-            let derived = ThirdPartyQuality(alwaysHighestAudioQuality ? .jymaster : storedQuality)
+            let derived = ThirdPartyQuality(alwaysHighest ? .jymaster : storedQuality)
             let order = ThirdPartyQuality.allCases
-            if (order.firstIndex(of: wifiThirdPartyQuality) ?? 0) < (order.firstIndex(of: derived) ?? 0) {
+            if (order.firstIndex(of: storedWifiThirdPartyQuality) ?? 0) < (order.firstIndex(of: derived) ?? 0) {
                 wifiThirdPartyQuality = derived
                 defaults.set(derived.rawValue, forKey: Keys.wifiThirdPartyQuality)
             }
